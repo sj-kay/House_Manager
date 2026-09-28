@@ -3,6 +3,7 @@ import streamlit as st
 from inventory.inventory_lookup import show_inventory_lookup
 from inventory.inventory_item import show_inventory_item
 from inventory.inventory_form import show_inventory_form
+from inventory.inventory_scan import show_inventory_scan
 
 
 def show_inventory():
@@ -50,5 +51,4 @@ def show_inventory():
         show_inventory_form()
 
     elif action == "scan":
-        # QR scanning is not yet implemented.
-        st.info("QR scanning coming soon!")
+        show_inventory_scan()
