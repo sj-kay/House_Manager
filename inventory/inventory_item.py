@@ -1,3 +1,5 @@
+import io
+import qrcode
 import streamlit as st
 
 from database import (
@@ -219,3 +221,19 @@ def show_inventory_item(item_id):
                 )
 
                 st.rerun()
+
+    # --- QR Code ---
+    # Generates a QR code encoding the item's database id.
+    # Scanning this code will route directly back to this item screen.
+    st.divider()
+
+    st.subheader("QR Code")
+
+    # Generate the QR code image in memory — no file needed.
+    qr = qrcode.make(str(item_id))
+    buffer = io.BytesIO()
+    qr.save(buffer, format="PNG")
+    buffer.seek(0)
+
+    st.image(buffer, width=200)
+    st.caption(f"Scan to open: {name}")
