@@ -26,6 +26,19 @@ def create_tables():
         """
     )
 
+    connection.execute(
+        """
+        CREATE TABLE IF NOT EXISTS grocery_items (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            name TEXT NOT NULL,
+            quantity INTEGER NOT NULL,
+            unit TEXT NOT NULL,
+            inventory_item_id INTEGER,
+            purchased INTEGER NOT NULL DEFAULT 0
+        )
+        """
+    )
+
     connection.commit()
     connection.close()
 
@@ -232,3 +245,117 @@ def delete_inventory_item(item_id):
 
     connection.commit()
     connection.close()
+
+
+# ─── Grocery functions ────────────────────────────────────────────────────────
+
+def get_grocery_items():
+    connection = get_connection()
+
+    items = connection.execute(
+        """
+        SELECT
+            id,
+            name,
+            quantity,
+            unit,
+            inventory_item_id,
+            purchased
+        FROM grocery_items
+        ORDER BY purchased, name
+        """
+    ).fetchall()
+
+    connection.close()
+
+    return items
+
+
+def add_grocery_item(name, quantity, unit, inventory_item_id=None):
+    connection = get_connection()
+
+    connection.execute(
+        """
+        INSERT INTO grocery_items (name, quantity, unit, inventory_item_id)
+        VALUES (?, ?, ?, ?)
+        """,
+        (name, quantity, unit, inventory_item_id),
+    )
+
+    connection.commit()
+    connection.close()
+
+
+def set_grocery_item_purchased(item_id, purchased):
+    connection = get_connection()
+
+    connection.execute(
+        """
+        UPDATE grocery_items
+        SET purchased = ?
+        WHERE id = ?
+        """,
+        (1 if purchased else 0, item_id),
+    )
+
+    connection.commit()
+    connection.close()
+
+
+def clear_purchased_grocery_items():
+    connection = get_connection()
+
+    connection.execute(
+        """
+        DELETE FROM grocery_items
+        WHERE purchased = 1
+        """
+    )
+
+    connection.commit()
+    connection.close()
+
+
+def delete_grocery_item(item_id):
+    connection = get_connection()
+
+    connection.execute(
+        """
+        DELETE FROM grocery_items
+        WHERE id = ?
+        """,
+        (item_id,),
+    )
+
+    connection.commit()
+    connection.close()
+
+
+def get_low_inventory_items():
+    """Returns inventory items where quantity is at or below minimum,
+    excluding those already on the grocery list."""
+    connection = get_connection()
+
+    items = connection.execute(
+        """
+        SELECT
+            i.id,
+            i.name,
+            i.quantity,
+            i.minimum_quantity,
+            i.unit
+        FROM inventory_items i
+        WHERE i.quantity <= i.minimum_quantity
+        AND i.id NOT IN (
+            SELECT inventory_item_id
+            FROM grocery_items
+            WHERE inventory_item_id IS NOT NULL
+            AND purchased = 0
+        )
+        ORDER BY i.name
+        """
+    ).fetchall()
+
+    connection.close()
+
+    return items
