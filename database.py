@@ -82,6 +82,9 @@ def add_inventory_item(
 ):
     connection = get_connection()
 
+    # Normalize name to title case and trim whitespace.
+    name = name.strip().title()
+
     existing_item = connection.execute(
         """
         SELECT id, quantity
