@@ -1,71 +1,73 @@
 import streamlit as st
 
 from database import create_tables
+from home import show_home
 from inventory.inventory import show_inventory
+from grocery.grocery import show_grocery
+from gcal.calendar_view import show_calendar
 
-st.set_page_config(initial_sidebar_state="collapsed")
+st.set_page_config(
+    page_title="House Manager",
+    page_icon=":material/home:",
+    initial_sidebar_state="collapsed",
+)
 
 create_tables()
 
-def close_sidebar():
-    # Injects JS to click Streamlit's sidebar close button after navigation.
-    st.html(
-        "<script>window.parent.document.querySelector("
-        "'[data-testid=\"stSidebarCollapseButton\"]').click();</script>",
-        unsafe_allow_javascript=True,
-    )
+# Prevent iOS auto-zoom on input focus
+st.html("""<style>
+input, textarea, select { font-size: 16px !important; }
+</style>""")
 
-st.title("🏠 House Manager")
+# Initialize navigation — default to home on first load
+if "section" not in st.session_state:
+    st.session_state.section = "home"
 
-# ── Sidebar navigation ────────────────────────────────────────────────────────
-# On mobile this appears as a hamburger menu (≡) in the top left.
-# Selecting a menu item sets session state which the section modules read.
 
-with st.sidebar:
-
-    st.header("Menu")
-
-    # ── Inventory ──
-    st.subheader("📦 Inventory")
-
-    if st.button("🔎 Find Item", key="nav_find"):
-        st.session_state.section = "inventory"
-        st.session_state.inventory_action = "find"
+def _on_nav_change():
+    # Clear inventory sub-state when navigating to inventory from the nav bar
+    if st.session_state.section == "inventory":
+        st.session_state.inventory_action = "browse"
         st.session_state.pop("selected_inventory_item", None)
-        close_sidebar()
 
-    if st.button("📷 Scan Item", key="nav_scan"):
-        st.session_state.section = "inventory"
-        st.session_state.inventory_action = "scan"
-        st.session_state.pop("selected_inventory_item", None)
-        close_sidebar()
 
-    # ── Grocery ──
-    st.subheader("🛒 Grocery")
+st.segmented_control(
+    "Navigation",
+    options=["home", "inventory", "grocery", "calendar", "maintenance"],
+    format_func=lambda x: {
+        "home":        ":material/home: Home",
+        "inventory":   ":material/inventory_2: Inventory",
+        "grocery":     ":material/shopping_cart: Grocery",
+        "calendar":    ":material/calendar_today: Calendar",
+        "maintenance": ":material/build: Maintenance",
+    }[x],
+    label_visibility="collapsed",
+    key="section",
+    on_change=_on_nav_change,
+)
 
-    if st.button("📋 Grocery List", key="nav_grocery"):
-        st.session_state.section = "grocery"
-        close_sidebar()
+section = st.session_state.get("section") or "home"
 
-    # ── Maintenance ──
-    st.subheader("🔧 Maintenance")
+if section == "home":
+    show_home()
 
-    if st.button("🔧 Maintenance", key="nav_maintenance"):
-        st.session_state.section = "maintenance"
-        close_sidebar()
-
-# ── Main content area ─────────────────────────────────────────────────────────
-# Render the appropriate section based on sidebar selection.
-
-section = st.session_state.get("section", "inventory")
-
-if section == "inventory":
+elif section == "inventory":
     show_inventory()
 
 elif section == "grocery":
-    st.header("🛒 Grocery List")
-    st.info("Grocery list coming soon!")
+    show_grocery()
 
 elif section == "maintenance":
-    st.header("🔧 Maintenance")
+    st.header(":material/build: Maintenance")
     st.info("Maintenance coming soon!")
+
+elif section == "garden":
+    st.header(":material/yard: Garden")
+    st.info("Garden coming soon!")
+
+elif section == "documents":
+    st.header(":material/folder: Documents")
+    st.info("Documents coming soon!")
+
+elif section == "calendar":
+    show_calendar()

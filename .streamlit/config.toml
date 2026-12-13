@@ -1,0 +1,11 @@
+[theme]
+base = "light"
+primaryColor = "#5C7A5A"
+backgroundColor = "#F5F0E8"
+secondaryBackgroundColor = "#EDE8DC"
+textColor = "#2C2416"
+font = "Inter:https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"
+baseRadius = "large"
+paddingTop = "1rem"
+paddingBottom = "2rem"
+showSidebarBorder = false

@@ -8,3 +8,11 @@ wheels/
 
 # Virtual environments
 .venv
+
+# Google API credentials — never commit these
+credentials.json
+token.json
+gcal_config.json
+
+# Local database — contains personal data
+inventory.db
