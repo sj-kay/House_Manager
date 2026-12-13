@@ -8,7 +8,7 @@ from gcal.calendar_view import show_calendar
 
 st.set_page_config(
     page_title="House Manager",
-    page_icon=":material/home:",
+    page_icon="🏠",
     initial_sidebar_state="collapsed",
 )
 
