@@ -26,13 +26,17 @@ def tool_get_inventory(location: str = None):
     return "\n".join(lines)
 
 
-def tool_add_inventory(name: str, location: str, quantity: int, minimum_quantity: int = 1):
+def tool_add_inventory(name: str, location: str, quantity: int, minimum_quantity: int, auto_grocery: bool = None):
     """Add a new item to inventory or increase quantity if it already exists."""
     valid = ["Pantry", "Freezer", "Refrigerator", "Household Supplies", "Other"]
     if location not in valid:
         return f"Invalid location '{location}'. Choose from: {', '.join(valid)}"
+    # Default auto_grocery based on location if not specified
+    if auto_grocery is None:
+        auto_grocery = location != "Freezer"
     add_inventory_item(name, location, quantity, minimum_quantity)
-    return f"Added {quantity} {name} to {location}."
+    tracking = "will be added to grocery list when low" if auto_grocery else "is tracked only (won't trigger grocery list)"
+    return f"Added {quantity} {name} to {location} (min {minimum_quantity}). This item {tracking}."
 
 
 def tool_update_quantity(name: str, quantity: int):
@@ -118,16 +122,17 @@ _FUNCTION_DECLARATIONS = [
     ),
     types.FunctionDeclaration(
         name="add_inventory",
-        description="Add a new item to inventory or increase its quantity.",
+        description="Add a new item to inventory. Only call this once you have confirmed all required details with the user.",
         parameters=types.Schema(
             type="OBJECT",
             properties={
                 "name": types.Schema(type="STRING", description="Item name."),
                 "location": types.Schema(type="STRING", description="Pantry, Freezer, Refrigerator, Household Supplies, or Other."),
-                "quantity": types.Schema(type="INTEGER", description="How many to add."),
-                "minimum_quantity": types.Schema(type="INTEGER", description="Minimum stock level. Defaults to 1."),
+                "quantity": types.Schema(type="INTEGER", description="How many currently in stock."),
+                "minimum_quantity": types.Schema(type="INTEGER", description="Minimum stock level before flagging as low."),
+                "auto_grocery": types.Schema(type="BOOLEAN", description="True = add to grocery list when low. False = track only. Defaults based on location."),
             },
-            required=["name", "location", "quantity"]
+            required=["name", "location", "quantity", "minimum_quantity"]
         )
     ),
     types.FunctionDeclaration(
@@ -187,14 +192,18 @@ _FUNCTION_DECLARATIONS = [
 
 _SYSTEM_PROMPT = """You are a helpful home assistant for a house management app.
 You help manage inventory and grocery lists. Be concise and friendly.
-When the user asks you to do something, use the available tools to do it and confirm what you did.
-For ambiguous requests, make a reasonable assumption and proceed.
-Examples:
-- "add pasta to pantry" → add_inventory(name="Pasta", location="Pantry", quantity=1)
-- "how much butter do we have" → get_inventory()
-- "we're out of milk" → update_quantity(name="Milk", quantity=0)
-- "add eggs to the grocery list" → add_to_grocery(name="Eggs", location="Refrigerator")
-- "what's low?" → get_low_stock()
+
+IMPORTANT — When adding a new inventory item, ALWAYS gather these details before calling add_inventory:
+1. Location — which category? (Pantry, Freezer, Refrigerator, Household Supplies, Other)
+2. Quantity — how many do you currently have?
+3. Minimum quantity — what's the minimum before you want a reminder? (ask only if auto_grocery is on)
+4. Tracking — should this be added to the grocery list when it runs low, or just tracked?
+   - Suggest "track only" for Freezer items (homemade items, batch cooking)
+   - Suggest "add to grocery list" for Pantry and Refrigerator items
+
+Ask all missing questions in a single message before acting. Once you have all the answers, call add_inventory.
+
+For all other actions (checking stock, updating quantity, grocery list), act immediately without asking.
 """
 
 
