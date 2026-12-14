@@ -1,5 +1,6 @@
 import streamlit as st
-import google.generativeai as genai
+from google import genai
+from google.genai import types
 
 from database import (
     get_inventory_items,
@@ -12,7 +13,7 @@ from database import (
     get_low_inventory_items,
 )
 
-# ── Tool definitions ──────────────────────────────────────────────────────────
+# ── Tool functions ────────────────────────────────────────────────────────────
 
 def tool_get_inventory(location: str = None):
     """Get inventory items, optionally filtered by location/category."""
@@ -95,92 +96,6 @@ def tool_remove_from_grocery(name: str):
     return f"Removed {name} from the grocery list."
 
 
-# ── Tool registry for Gemini ──────────────────────────────────────────────────
-
-_TOOLS = [
-    {
-        "name": "get_inventory",
-        "description": "Get a list of inventory items. Can filter by location (Pantry, Freezer, Refrigerator, Household Supplies, Other).",
-        "parameters": {
-            "type": "object",
-            "properties": {
-                "location": {"type": "string", "description": "Optional category to filter by."}
-            }
-        }
-    },
-    {
-        "name": "add_inventory",
-        "description": "Add a new item to inventory or increase its quantity.",
-        "parameters": {
-            "type": "object",
-            "properties": {
-                "name": {"type": "string", "description": "Item name."},
-                "location": {"type": "string", "description": "Category: Pantry, Freezer, Refrigerator, Household Supplies, or Other."},
-                "quantity": {"type": "integer", "description": "How many to add."},
-                "minimum_quantity": {"type": "integer", "description": "Minimum stock level before flagging as low. Defaults to 1."}
-            },
-            "required": ["name", "location", "quantity"]
-        }
-    },
-    {
-        "name": "update_quantity",
-        "description": "Set the quantity of an existing inventory item.",
-        "parameters": {
-            "type": "object",
-            "properties": {
-                "name": {"type": "string", "description": "Item name."},
-                "quantity": {"type": "integer", "description": "New quantity."}
-            },
-            "required": ["name", "quantity"]
-        }
-    },
-    {
-        "name": "remove_inventory",
-        "description": "Remove an item from inventory entirely.",
-        "parameters": {
-            "type": "object",
-            "properties": {
-                "name": {"type": "string", "description": "Item name to remove."}
-            },
-            "required": ["name"]
-        }
-    },
-    {
-        "name": "get_low_stock",
-        "description": "Get a list of items that are at or below their minimum quantity.",
-        "parameters": {"type": "object", "properties": {}}
-    },
-    {
-        "name": "get_grocery_list",
-        "description": "Get the current grocery list.",
-        "parameters": {"type": "object", "properties": {}}
-    },
-    {
-        "name": "add_to_grocery",
-        "description": "Add an item to the grocery list.",
-        "parameters": {
-            "type": "object",
-            "properties": {
-                "name": {"type": "string", "description": "Item name."},
-                "quantity": {"type": "integer", "description": "How many to add. Defaults to 1."},
-                "location": {"type": "string", "description": "Category: Produce, Pantry, Freezer, Refrigerator, Household Supplies, or Other."}
-            },
-            "required": ["name"]
-        }
-    },
-    {
-        "name": "remove_from_grocery",
-        "description": "Remove an item from the grocery list.",
-        "parameters": {
-            "type": "object",
-            "properties": {
-                "name": {"type": "string", "description": "Item name to remove."}
-            },
-            "required": ["name"]
-        }
-    },
-]
-
 _TOOL_FUNCTIONS = {
     "get_inventory": tool_get_inventory,
     "add_inventory": tool_add_inventory,
@@ -192,66 +107,148 @@ _TOOL_FUNCTIONS = {
     "remove_from_grocery": tool_remove_from_grocery,
 }
 
+_FUNCTION_DECLARATIONS = [
+    types.FunctionDeclaration(
+        name="get_inventory",
+        description="Get a list of inventory items. Can filter by location.",
+        parameters=types.Schema(
+            type="OBJECT",
+            properties={"location": types.Schema(type="STRING", description="Optional: Pantry, Freezer, Refrigerator, Household Supplies, or Other.")}
+        )
+    ),
+    types.FunctionDeclaration(
+        name="add_inventory",
+        description="Add a new item to inventory or increase its quantity.",
+        parameters=types.Schema(
+            type="OBJECT",
+            properties={
+                "name": types.Schema(type="STRING", description="Item name."),
+                "location": types.Schema(type="STRING", description="Pantry, Freezer, Refrigerator, Household Supplies, or Other."),
+                "quantity": types.Schema(type="INTEGER", description="How many to add."),
+                "minimum_quantity": types.Schema(type="INTEGER", description="Minimum stock level. Defaults to 1."),
+            },
+            required=["name", "location", "quantity"]
+        )
+    ),
+    types.FunctionDeclaration(
+        name="update_quantity",
+        description="Set the quantity of an existing inventory item.",
+        parameters=types.Schema(
+            type="OBJECT",
+            properties={
+                "name": types.Schema(type="STRING", description="Item name."),
+                "quantity": types.Schema(type="INTEGER", description="New quantity."),
+            },
+            required=["name", "quantity"]
+        )
+    ),
+    types.FunctionDeclaration(
+        name="remove_inventory",
+        description="Remove an item from inventory entirely.",
+        parameters=types.Schema(
+            type="OBJECT",
+            properties={"name": types.Schema(type="STRING", description="Item name.")},
+            required=["name"]
+        )
+    ),
+    types.FunctionDeclaration(
+        name="get_low_stock",
+        description="Get items that are at or below their minimum quantity.",
+        parameters=types.Schema(type="OBJECT", properties={})
+    ),
+    types.FunctionDeclaration(
+        name="get_grocery_list",
+        description="Get the current grocery list.",
+        parameters=types.Schema(type="OBJECT", properties={})
+    ),
+    types.FunctionDeclaration(
+        name="add_to_grocery",
+        description="Add an item to the grocery list.",
+        parameters=types.Schema(
+            type="OBJECT",
+            properties={
+                "name": types.Schema(type="STRING", description="Item name."),
+                "quantity": types.Schema(type="INTEGER", description="How many. Defaults to 1."),
+                "location": types.Schema(type="STRING", description="Produce, Pantry, Freezer, Refrigerator, Household Supplies, or Other."),
+            },
+            required=["name"]
+        )
+    ),
+    types.FunctionDeclaration(
+        name="remove_from_grocery",
+        description="Remove an item from the grocery list.",
+        parameters=types.Schema(
+            type="OBJECT",
+            properties={"name": types.Schema(type="STRING", description="Item name.")},
+            required=["name"]
+        )
+    ),
+]
+
 _SYSTEM_PROMPT = """You are a helpful home assistant for a house management app.
 You help manage inventory and grocery lists. Be concise and friendly.
 When the user asks you to do something, use the available tools to do it and confirm what you did.
 For ambiguous requests, make a reasonable assumption and proceed.
 Examples:
 - "add pasta to pantry" → add_inventory(name="Pasta", location="Pantry", quantity=1)
-- "how much butter do we have" → get_inventory(location="Refrigerator") or get_inventory()
+- "how much butter do we have" → get_inventory()
 - "we're out of milk" → update_quantity(name="Milk", quantity=0)
 - "add eggs to the grocery list" → add_to_grocery(name="Eggs", location="Refrigerator")
 - "what's low?" → get_low_stock()
 """
 
 
-def _call_tool(name: str, args: dict) -> str:
-    fn = _TOOL_FUNCTIONS.get(name)
-    if not fn:
-        return f"Unknown tool: {name}"
-    try:
-        return fn(**args)
-    except Exception as e:
-        return f"Error running {name}: {e}"
-
-
-def _get_model():
-    genai.configure(api_key=st.secrets["gemini_api_key"])
-    tools = [{"function_declarations": _TOOLS}]
-    return genai.GenerativeModel(
-        model_name="gemini-1.5-flash",
-        tools=tools,
+def _run_agent(user_message: str, history: list) -> str:
+    client = genai.Client(api_key=st.secrets["gemini_api_key"])
+    tool = types.Tool(function_declarations=_FUNCTION_DECLARATIONS)
+    config = types.GenerateContentConfig(
+        tools=[tool],
         system_instruction=_SYSTEM_PROMPT,
     )
 
+    # Build contents from history + new message
+    contents = []
+    for msg in history:
+        role = "user" if msg["role"] == "user" else "model"
+        contents.append(types.Content(role=role, parts=[types.Part(text=msg["content"])]))
+    contents.append(types.Content(role="user", parts=[types.Part(text=user_message)]))
 
-def _run_agent(user_message: str, history: list) -> str:
-    model = _get_model()
-    chat = model.start_chat(history=history)
-
-    response = chat.send_message(user_message)
-
-    # Handle tool calls
-    while response.candidates[0].content.parts[0].function_call.name if (
-        response.candidates and
-        response.candidates[0].content.parts and
-        hasattr(response.candidates[0].content.parts[0], 'function_call') and
-        response.candidates[0].content.parts[0].function_call.name
-    ) else False:
-        fc = response.candidates[0].content.parts[0].function_call
-        result = _call_tool(fc.name, dict(fc.args))
-        response = chat.send_message(
-            genai.protos.Content(
-                parts=[genai.protos.Part(
-                    function_response=genai.protos.FunctionResponse(
-                        name=fc.name,
-                        response={"result": result}
-                    )
-                )]
-            )
+    # Agentic loop — keep going until no more function calls
+    for _ in range(5):
+        response = client.models.generate_content(
+            model="gemini-2.5-flash",
+            contents=contents,
+            config=config,
         )
 
-    return response.text
+        candidate = response.candidates[0]
+        contents.append(candidate.content)
+
+        # Check for function calls
+        fn_calls = [p for p in candidate.content.parts if p.function_call and p.function_call.name]
+        if not fn_calls:
+            break
+
+        # Execute all function calls and collect responses
+        fn_responses = []
+        for part in fn_calls:
+            fc = part.function_call
+            fn = _TOOL_FUNCTIONS.get(fc.name)
+            result = fn(**dict(fc.args)) if fn else f"Unknown tool: {fc.name}"
+            fn_responses.append(types.Part(
+                function_response=types.FunctionResponse(
+                    name=fc.name,
+                    response={"result": result}
+                )
+            ))
+        contents.append(types.Content(role="user", parts=fn_responses))
+
+    # Extract final text response
+    for part in response.candidates[0].content.parts:
+        if hasattr(part, "text") and part.text:
+            return part.text
+
+    return "Done."
 
 
 def show_agent():
@@ -260,12 +257,10 @@ def show_agent():
     if "agent_messages" not in st.session_state:
         st.session_state.agent_messages = []
 
-    # Display chat history
     for msg in st.session_state.agent_messages:
         with st.chat_message(msg["role"]):
             st.markdown(msg["content"])
 
-    # Suggested prompts on first load
     if not st.session_state.agent_messages:
         st.caption("Try asking:")
         cols = st.columns(2)
@@ -275,16 +270,13 @@ def show_agent():
             "What's in the freezer?",
             "Add milk to the grocery list",
         ]
-        for i, suggestion in enumerate(suggestions):
+        for i, s in enumerate(suggestions):
             with cols[i % 2]:
-                if st.button(suggestion, key=f"suggest_{i}", use_container_width=True):
-                    st.session_state._agent_prefill = suggestion
+                if st.button(s, key=f"suggest_{i}", use_container_width=True):
+                    st.session_state._agent_prefill = s
                     st.rerun()
 
-    # Handle prefilled suggestion
     prefill = st.session_state.pop("_agent_prefill", None)
-
-    # Chat input
     user_input = st.chat_input("Ask me anything about your home...") or prefill
 
     if user_input:
@@ -294,17 +286,10 @@ def show_agent():
 
         with st.chat_message("assistant"):
             with st.spinner("Thinking..."):
-                # Build history for Gemini (exclude last user message, already sent)
-                history = []
-                for msg in st.session_state.agent_messages[:-1]:
-                    role = "user" if msg["role"] == "user" else "model"
-                    history.append({"role": role, "parts": [msg["content"]]})
-
                 try:
-                    reply = _run_agent(user_input, history)
+                    reply = _run_agent(user_input, st.session_state.agent_messages[:-1])
                 except Exception as e:
                     reply = f"Sorry, I hit an error: {e}"
-
             st.markdown(reply)
 
         st.session_state.agent_messages.append({"role": "assistant", "content": reply})
