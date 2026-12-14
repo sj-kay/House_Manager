@@ -199,7 +199,10 @@ Examples:
 
 
 def _run_agent(user_message: str, history: list) -> str:
-    client = genai.Client(api_key=st.secrets["gemini_api_key"])
+    client = genai.Client(
+        api_key=st.secrets["gemini_api_key"],
+        http_options={"api_version": "v1beta"},
+    )
     tool = types.Tool(function_declarations=_FUNCTION_DECLARATIONS)
     config = types.GenerateContentConfig(
         tools=[tool],
