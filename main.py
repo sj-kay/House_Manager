@@ -5,6 +5,7 @@ from home import show_home
 from inventory.inventory import show_inventory
 from grocery.grocery import show_grocery
 from gcal.calendar_view import show_calendar
+from agent.agent import show_agent
 
 st.set_page_config(
     page_title="House Manager",
@@ -33,12 +34,13 @@ def _on_nav_change():
 
 st.segmented_control(
     "Navigation",
-    options=["home", "inventory", "grocery", "calendar", "maintenance"],
+    options=["home", "inventory", "grocery", "calendar", "agent", "maintenance"],
     format_func=lambda x: {
         "home":        ":material/home: Home",
         "inventory":   ":material/inventory_2: Inventory",
         "grocery":     ":material/shopping_cart: Grocery",
         "calendar":    ":material/calendar_today: Calendar",
+        "agent":       ":material/smart_toy: Assistant",
         "maintenance": ":material/build: Maintenance",
     }[x],
     label_visibility="collapsed",
@@ -56,6 +58,9 @@ elif section == "inventory":
 
 elif section == "grocery":
     show_grocery()
+
+elif section == "agent":
+    show_agent()
 
 elif section == "maintenance":
     st.header(":material/build: Maintenance")
