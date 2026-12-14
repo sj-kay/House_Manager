@@ -108,7 +108,7 @@ def show_inventory_lookup():
     inventory_items = get_inventory_items()
     filtered = []
     for item in inventory_items:
-        item_id, name, location, quantity, minimum_quantity = item
+        item_id, name, location, quantity, minimum_quantity, auto_grocery = item
         if location_filter and location != location_filter:
             continue
         if search_text:
