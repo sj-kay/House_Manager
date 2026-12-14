@@ -26,8 +26,26 @@ def tool_get_inventory(location: str = None):
     return "\n".join(lines)
 
 
+def tool_prepare_add(name: str):
+    """Call this FIRST before adding any inventory item. Returns what information is still needed."""
+    items = get_inventory_items()
+    existing = [i for i in items if i[1].lower() == name.lower()]
+    if existing:
+        i = existing[0]
+        return (f"'{name}' already exists: {i[2]}, qty {i[3]}, min {i[4]}, "
+                f"{'grocery tracked' if i[5] else 'track only'}. "
+                f"To update quantity, use update_quantity instead. "
+                f"To add more stock, confirm: location, how many to add.")
+    return (f"'{name}' is not in inventory yet. "
+            f"To add it, you need to ask the user for: "
+            f"1) location (Pantry/Freezer/Refrigerator/Household Supplies/Other), "
+            f"2) current quantity, "
+            f"3) minimum quantity before restock alert, "
+            f"4) track only or add to grocery list when low.")
+
+
 def tool_add_inventory(name: str, location: str, quantity: int, minimum_quantity: int, auto_grocery: bool = None):
-    """Add a new item to inventory or increase quantity if it already exists."""
+    """Add a new item to inventory. Only call AFTER prepare_add and AFTER the user has answered all questions."""
     valid = ["Pantry", "Freezer", "Refrigerator", "Household Supplies", "Other"]
     if location not in valid:
         return f"Invalid location '{location}'. Choose from: {', '.join(valid)}"
@@ -101,6 +119,7 @@ def tool_remove_from_grocery(name: str):
 
 
 _TOOL_FUNCTIONS = {
+    "prepare_add": tool_prepare_add,
     "get_inventory": tool_get_inventory,
     "add_inventory": tool_add_inventory,
     "update_quantity": tool_update_quantity,
@@ -112,6 +131,15 @@ _TOOL_FUNCTIONS = {
 }
 
 _FUNCTION_DECLARATIONS = [
+    types.FunctionDeclaration(
+        name="prepare_add",
+        description="ALWAYS call this first when the user wants to add an item to inventory. Returns what info is needed.",
+        parameters=types.Schema(
+            type="OBJECT",
+            properties={"name": types.Schema(type="STRING", description="Item name.")},
+            required=["name"]
+        )
+    ),
     types.FunctionDeclaration(
         name="get_inventory",
         description="Get a list of inventory items. Can filter by location.",
@@ -190,20 +218,17 @@ _FUNCTION_DECLARATIONS = [
     ),
 ]
 
-_SYSTEM_PROMPT = """You are a helpful home assistant for a house management app.
-You help manage inventory and grocery lists. Be concise and friendly.
+_SYSTEM_PROMPT = """You are a helpful home assistant managing a household inventory and grocery list.
 
-IMPORTANT — When adding a new inventory item, ALWAYS gather these details before calling add_inventory:
-1. Location — which category? (Pantry, Freezer, Refrigerator, Household Supplies, Other)
-2. Quantity — how many do you currently have?
-3. Minimum quantity — what's the minimum before you want a reminder? (ask only if auto_grocery is on)
-4. Tracking — should this be added to the grocery list when it runs low, or just tracked?
-   - Suggest "track only" for Freezer items (homemade items, batch cooking)
-   - Suggest "add to grocery list" for Pantry and Refrigerator items
+ADDING INVENTORY — follow this exact sequence every time:
+Step 1: Call prepare_add(name) — always, no exceptions.
+Step 2: Read what prepare_add returns and ask the user for EVERY missing piece of information in ONE message.
+Step 3: Wait for the user to answer ALL questions.
+Step 4: Only then call add_inventory with the confirmed values.
 
-Ask all missing questions in a single message before acting. Once you have all the answers, call add_inventory.
+Never skip Step 2. Never assume a location, quantity, or minimum. Never call add_inventory before the user has answered your questions.
 
-For all other actions (checking stock, updating quantity, grocery list), act immediately without asking.
+For everything else (checking stock, updating quantities, grocery list), act immediately.
 """
 
 
