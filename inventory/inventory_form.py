@@ -53,6 +53,13 @@ def show_inventory_form():
                 step=1,
             )
 
+        default_auto_grocery = st.session_state.get("add_location_select", "Pantry") != "Freezer"
+        auto_grocery = st.toggle(
+            "Add to grocery list when low",
+            value=default_auto_grocery,
+            help="Off = track quantity only, won't appear on grocery list",
+        )
+
         submitted = st.form_submit_button("Add Item")
 
     if submitted:
@@ -67,6 +74,7 @@ def show_inventory_form():
                 location=location,
                 quantity=quantity,
                 minimum_quantity=minimum_quantity,
+                auto_grocery=auto_grocery,
             )
 
             st.session_state.inventory_location_filter = location

@@ -94,9 +94,10 @@ def find_inventory_item(name, location):
         return cur.fetchone()
 
 
-def add_inventory_item(name, location, quantity, minimum_quantity):
+def add_inventory_item(name, location, quantity, minimum_quantity, auto_grocery=None):
     name = name.strip().title()
-    auto_grocery = location != "Freezer"
+    if auto_grocery is None:
+        auto_grocery = location != "Freezer"
     with _get_connection() as conn:
         cur = conn.cursor()
         cur.execute(
