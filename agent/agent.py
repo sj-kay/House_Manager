@@ -216,7 +216,7 @@ def _run_agent(user_message: str, history: list) -> str:
     # Agentic loop — keep going until no more function calls
     for _ in range(5):
         response = client.models.generate_content(
-            model="gemini-2.5-flash",
+            model="gemini-flash-latest",
             contents=contents,
             config=config,
         )
