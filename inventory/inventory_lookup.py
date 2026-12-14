@@ -124,14 +124,16 @@ def show_inventory_lookup():
         st.caption("No items found.")
     else:
         for item in filtered:
-            item_id, name, location, quantity, minimum_quantity = item
+            item_id, name, location, quantity, minimum_quantity, auto_grocery = item
             with st.container(border=False, key=f"item_card_{item_id}"):
                 col1, col2 = st.columns([2, 1], wrap=False)
                 with col1:
                     low = quantity <= minimum_quantity
                     label = f"**{name}** · {quantity}" if location_filter else f"**{name}** · {location} · {quantity}"
-                    if low:
+                    if low and auto_grocery:
                         label += "  :orange-background[:material/warning:]"
+                    elif low and not auto_grocery:
+                        label += "  :gray-background[:material/home:]"
                     st.markdown(label)
                 with col2:
                     with st.container(horizontal=True):

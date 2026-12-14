@@ -22,7 +22,7 @@ def tool_get_inventory(location: str = None):
         items = [i for i in items if i[2].lower() == location.lower()]
     if not items:
         return "No items found."
-    lines = [f"- {i[1]} ({i[2]}): {i[3]} in stock (min {i[4]})" for i in items]
+    lines = [f"- {i[1]} ({i[2]}): {i[3]} in stock (min {i[4]}){' [track only]' if not i[5] else ''}" for i in items]
     return "\n".join(lines)
 
 

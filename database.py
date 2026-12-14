@@ -36,8 +36,23 @@ def create_tables():
                 name             TEXT NOT NULL,
                 location         TEXT NOT NULL,
                 quantity         INTEGER NOT NULL,
-                minimum_quantity INTEGER NOT NULL
+                minimum_quantity INTEGER NOT NULL,
+                auto_grocery     BOOLEAN NOT NULL DEFAULT TRUE
             )
+        """)
+
+        # Migration: add auto_grocery if missing, default freezer items to false
+        cur.execute("""
+            DO $$
+            BEGIN
+                IF NOT EXISTS (
+                    SELECT 1 FROM information_schema.columns
+                    WHERE table_name='inventory_items' AND column_name='auto_grocery'
+                ) THEN
+                    ALTER TABLE inventory_items ADD COLUMN auto_grocery BOOLEAN NOT NULL DEFAULT TRUE;
+                    UPDATE inventory_items SET auto_grocery = FALSE WHERE location = 'Freezer';
+                END IF;
+            END $$;
         """)
 
         cur.execute("""
@@ -81,6 +96,7 @@ def find_inventory_item(name, location):
 
 def add_inventory_item(name, location, quantity, minimum_quantity):
     name = name.strip().title()
+    auto_grocery = location != "Freezer"
     with _get_connection() as conn:
         cur = conn.cursor()
         cur.execute(
@@ -99,10 +115,10 @@ def add_inventory_item(name, location, quantity, minimum_quantity):
         else:
             cur.execute(
                 """
-                INSERT INTO inventory_items (name, location, quantity, minimum_quantity)
-                VALUES (%s, %s, %s, %s)
+                INSERT INTO inventory_items (name, location, quantity, minimum_quantity, auto_grocery)
+                VALUES (%s, %s, %s, %s, %s)
                 """,
-                (name, location, quantity, minimum_quantity),
+                (name, location, quantity, minimum_quantity, auto_grocery),
             )
 
 
@@ -111,7 +127,7 @@ def get_inventory_items():
         cur = conn.cursor()
         cur.execute(
             """
-            SELECT id, name, location, quantity, minimum_quantity
+            SELECT id, name, location, quantity, minimum_quantity, auto_grocery
             FROM inventory_items
             ORDER BY location, name
             """
@@ -137,16 +153,16 @@ def add_inventory_quantity(item_id, quantity_to_add):
         )
 
 
-def update_inventory_item(item_id, edited_name, edited_location, edited_minimum_quantity):
+def update_inventory_item(item_id, edited_name, edited_location, edited_minimum_quantity, auto_grocery):
     with _get_connection() as conn:
         cur = conn.cursor()
         cur.execute(
             """
             UPDATE inventory_items
-            SET name = %s, location = %s, minimum_quantity = %s
+            SET name = %s, location = %s, minimum_quantity = %s, auto_grocery = %s
             WHERE id = %s
             """,
-            (edited_name, edited_location, edited_minimum_quantity, item_id),
+            (edited_name, edited_location, edited_minimum_quantity, auto_grocery, item_id),
         )
 
 
@@ -191,6 +207,7 @@ def sync_low_stock_to_grocery():
             SELECT i.id, i.name, i.quantity, i.minimum_quantity, i.location
             FROM inventory_items i
             WHERE i.quantity <= i.minimum_quantity
+            AND i.auto_grocery = TRUE
             AND i.id NOT IN (
                 SELECT inventory_item_id FROM grocery_items
                 WHERE inventory_item_id IS NOT NULL AND purchased = 0
@@ -239,6 +256,7 @@ def get_low_inventory_items():
             SELECT i.id, i.name, i.quantity, i.minimum_quantity, i.location
             FROM inventory_items i
             WHERE i.quantity <= i.minimum_quantity
+            AND i.auto_grocery = TRUE
             AND i.id NOT IN (
                 SELECT inventory_item_id FROM grocery_items
                 WHERE inventory_item_id IS NOT NULL AND purchased = 0

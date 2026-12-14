@@ -37,7 +37,7 @@ def show_inventory_item(item_id):
         st.error("Item not found.")
         return
 
-    item_id, name, location, quantity, minimum_quantity = selected_item
+    item_id, name, location, quantity, minimum_quantity, auto_grocery = selected_item
     focus = st.session_state.pop("inventory_item_focus", None)
 
     if st.button(":material/arrow_back: Back", key="item_back"):
@@ -82,8 +82,13 @@ def show_inventory_item(item_id):
                 index=_LOCATION_OPTIONS.index(location) if location in _LOCATION_OPTIONS else 0,
             )
             edited_min = st.number_input("Minimum quantity", min_value=0, value=minimum_quantity, step=1)
+            edited_auto_grocery = st.toggle(
+                "Add to grocery list when low",
+                value=bool(auto_grocery),
+                help="Off = track quantity only, never added to grocery list",
+            )
             if st.form_submit_button("Save changes", width="stretch"):
-                update_inventory_item(item_id, edited_name, edited_location, edited_min)
+                update_inventory_item(item_id, edited_name, edited_location, edited_min, edited_auto_grocery)
                 st.rerun()
 
     st.space("small")
